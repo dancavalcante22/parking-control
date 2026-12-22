@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { db } from './App'
 import jsQR from 'jsqr'
+import { exportar } from './Exportar'
 const R = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const H = (d?: string) => d ? new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : ''
 const local = (d: Date) => new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
@@ -85,12 +86,20 @@ export function Relatorio({ aoVivo, sinal }: { aoVivo?: boolean; sinal: unknown 
     const { data } = await db.storage.from('notas').createSignedUrl(caminho, 120)
     if (data && janela) janela.location.href = data.signedUrl
   }
-  function csv() {
-    const linhas = [['Placa', 'Entrada', 'Saída', 'Isenção', 'C.O.', 'Compra'], ...ss.map(s => [s.placa, H(s.entrada), H(s.saida), s.isencao, s.cupom, s.valor_compra]), [], ['Placa', 'Pago em', 'Forma', 'Valor', 'Operador', 'Estornado'], ...d.pagamentos.map((p: any) => [p.placa, H(p.em), p.forma, String(p.valor).replace('.', ','), p.operador, p.estornado ? 'sim' : ''])]
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + linhas.map(l => l.map((v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\n')])); a.download = 'relatorio-caxias-center.csv'; a.click()
+  const [dia, setDia] = useState(new Date().toLocaleDateString('sv')), [gerando, setGerando] = useState(false)
+  async function gerar(formato: 'pdf' | 'excel', fechamento = false) {
+    setGerando(true)
+    try {
+      if (fechamento) await exportar(formato, 'Fechamento do dia', new Date(dia + 'T00:00:00'), new Date(dia + 'T23:59:59.999'), true)
+      else await exportar(formato, 'Relatório de movimento', new Date(de), new Date(+new Date(ate) + 59999))
+    } catch { alert('Não foi possível gerar o arquivo. Atualize a página e tente de novo.') }
+    setGerando(false)
   }
   return <div className="space-y-3">
     {!aoVivo && <>
+      <div className="cartao space-y-2"><h2 className="placar">Fechamento do dia</h2><input type="date" className="campo" value={dia} onChange={e => setDia(e.target.value)} />
+        <div className="flex gap-2"><button disabled={gerando} className="botao" onClick={() => gerar('pdf', true)}>Fechamento em PDF</button><button disabled={gerando} className="botao claro" onClick={() => gerar('excel', true)}>Fechamento em Excel</button></div></div>
+      <h2 className="placar">Relatório por período</h2>
       <div className="flex gap-2"><button className="botao claro" onClick={() => { setDe(inicio()); setAte(fim()) }}>Hoje</button><button className="botao claro" onClick={() => { setDe(inicio(true)); setAte(fim()) }}>Este mês</button></div>
       <label className="block">De<input type="datetime-local" className="campo" value={de} onChange={e => setDe(e.target.value)} /></label>
       <label className="block">Até<input type="datetime-local" className="campo" value={ate} onChange={e => setAte(e.target.value)} /></label>
@@ -101,7 +110,7 @@ export function Relatorio({ aoVivo, sinal }: { aoVivo?: boolean; sinal: unknown 
     <div className="cartao"><h2 className="placar">Caixa por operador</h2>{[...new Set(pg.map(p => p.operador))].map(o => <p key={o} className="flex justify-between">{o}<b>{R(pg.filter(p => p.operador === o).reduce((t, p) => t + p.valor, 0))}</b></p>)}</div>
     <h2 className="placar">{aoVivo ? 'Últimas operações' : 'Movimento'}</h2>
     {ss.slice(0, aoVivo ? 8 : undefined).map(s => <div key={s.id} className="cartao"><b>{s.placa}</b> {s.status === 'aberta' ? 'no pátio' : 'saiu'}<p>{H(s.entrada)} até {H(s.saida) || 'agora'}</p>{s.isencao && <p>Isenção: {s.isencao} {s.cupom && `Nota ${s.cupom}`}<br />{s.motivo}</p>}{s.foto_nota && <button className="underline" onClick={() => nota(s.foto_nota)}>Ver foto da nota</button>}</div>)}
-    {!aoVivo && d && <button className="botao" onClick={csv}>Baixar para Excel (CSV)</button>}
+    {!aoVivo && <div className="flex gap-2"><button disabled={gerando} className="botao" onClick={() => gerar('pdf')}>Baixar PDF</button><button disabled={gerando} className="botao claro" onClick={() => gerar('excel')}>Baixar Excel</button></div>}
   </div>
 }
 
