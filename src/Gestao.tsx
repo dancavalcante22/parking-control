@@ -44,7 +44,7 @@ export function Relatorio({ aoVivo, sinal }: { aoVivo?: boolean; sinal: unknown 
   }
   function csv() {
     const linhas = [['Placa', 'Entrada', 'Saída', 'Isenção', 'C.O.', 'Compra'], ...ss.map(s => [s.placa, H(s.entrada), H(s.saida), s.isencao, s.cupom, s.valor_compra]), [], ['Placa', 'Pago em', 'Forma', 'Valor', 'Operador', 'Estornado'], ...d.pagamentos.map((p: any) => [p.placa, H(p.em), p.forma, String(p.valor).replace('.', ','), p.operador, p.estornado ? 'sim' : ''])]
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + linhas.map(l => l.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\n')])); a.download = 'relatorio-caxias-center.csv'; a.click()
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + linhas.map(l => l.map((v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\n')])); a.download = 'relatorio-caxias-center.csv'; a.click()
   }
   return <div className="space-y-3">
     {!aoVivo && <>

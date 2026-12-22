@@ -25,7 +25,7 @@ export default function App() {
     error ? alert('E-mail ou senha incorretos') : load()
   }}><div className="placa-p">P</div><h1 className="placar text-center">Estacionamento Caxias Center</h1><input name="email" type="email" placeholder="E-mail" className={inp} /><input name="senha" type="password" placeholder="Senha" className={inp} /><button className={main}>Entrar</button></form>
   if (!me.ativo) return <p className="p-6">Acesso aguardando liberação do administrador.</p>
-  return <Painel me={me} sair={async () => { await db.auth.signOut(); setMe(null) }} />
+  return <Painel me={me} sair={async () => { await db.auth.signOut({ scope: 'local' }); setMe(null) }} />
 }
 
 function Painel({ me, sair }: { me: any; sair: () => void }) {
