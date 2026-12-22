@@ -1,1 +1,15 @@
-@import "tailwindcss"; body{background:#f1f5f9;color:#0f172a}
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@700;800&display=swap');
+@import "tailwindcss";
+body{background:#e9ebee;color:#17202b;font-family:Barlow,sans-serif}
+.topo{background:#17202b;border-bottom:8px solid transparent;border-image:repeating-linear-gradient(135deg,#f5c400 0 14px,#17202b 14px 28px) 8;z-index:5}
+.topo b{font:800 1.7rem 'Barlow Condensed',sans-serif}
+nav{background:#17202b!important;overflow-x:auto}
+.placar{display:block;font:800 1.7rem 'Barlow Condensed',sans-serif}
+.cartao{background:#fff;border-radius:6px;border-left:5px solid #1d4ed8;padding:.75rem}
+.campo{width:100%;background:#fff;border:2px solid #c4cad3;border-radius:6px;padding:.7rem}
+.botao{width:100%;background:#f5c400;border-radius:6px;padding:.9rem;font-weight:700}
+.botao.claro{background:#fff;border:2px solid #17202b}
+.botao:disabled{opacity:.4}
+.selo{display:inline-block;border-radius:4px;padding:.2rem .6rem;font-weight:700;background:#e2e8f0}
+.selo.deve{background:#b91c1c;color:#fff}.selo.pago{background:#15803d;color:#fff}.selo.isento{background:#1d4ed8;color:#fff}
+.placa-p{margin:auto;width:6rem;height:6rem;border-radius:12px;background:#1d4ed8;color:#fff;display:grid;place-items:center;font:800 4.5rem 'Barlow Condensed',sans-serif;border:4px solid #fff}

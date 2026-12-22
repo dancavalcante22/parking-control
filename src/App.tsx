@@ -1,7 +1,8 @@
 import { useEffect, useState, useCallback, FormEvent } from 'react'
 import { createClient } from '@supabase/supabase-js'
-const db = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, { db: { schema: 'pc' } })
-type Car = { id: string; codigo: number; placa: string; modelo: string; cor: string; entrada: string; isencao: string | null; devido: number | null }
+import { Isencao, Relatorio, Usuarios } from './Gestao'
+export const db = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, { db: { schema: 'pc' } })
+type Car = { id: string; codigo: number; placa: string; modelo: string; cor: string; entrada: string; isencao: string | null; devido: number | null; pago: number }
 const R = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const btn = 'w-full rounded-xl p-4 text-lg font-bold disabled:opacity-40 '
 const main = btn + 'bg-yellow-400 text-slate-900'
@@ -18,17 +19,17 @@ export default function App() {
   }, [])
   useEffect(() => { load() }, [load])
   if (me === undefined) return <p className="p-6">Carregando…</p>
-  if (!me) return <form className="space-y-3 p-6" onSubmit={async (e: any) => {
+  if (!me) return <form className="mx-auto max-w-sm space-y-3 p-6 pt-16" onSubmit={async (e: any) => {
     e.preventDefault()
     const { error } = await db.auth.signInWithPassword({ email: e.target.email.value, password: e.target.senha.value })
     error ? alert('E-mail ou senha incorretos') : load()
-  }}><h1 className="text-3xl font-black">Parking Control</h1><input name="email" type="email" placeholder="E-mail" className={inp} /><input name="senha" type="password" placeholder="Senha" className={inp} /><button className={main}>Entrar</button></form>
+  }}><div className="placa-p">P</div><h1 className="placar text-center">Estacionamento Caxias Center</h1><input name="email" type="email" placeholder="E-mail" className={inp} /><input name="senha" type="password" placeholder="Senha" className={inp} /><button className={main}>Entrar</button></form>
   if (!me.ativo) return <p className="p-6">Acesso aguardando liberação do administrador.</p>
   return <Painel me={me} sair={async () => { await db.auth.signOut(); setMe(null) }} />
 }
 
 function Painel({ me, sair }: { me: any; sair: () => void }) {
-  const abas = ({ admin: ['Pátio', 'Entrada', 'Admin'], entrada: ['Entrada', 'Pátio'], cobrador: ['Pátio'], loja: ['Pátio'] } as any)[me.role] as string[]
+  const abas = ({ admin: ['Painel', 'Pátio', 'Entrada', 'Relatórios', 'Admin'], entrada: ['Entrada', 'Pátio'], cobrador: ['Pátio'], loja: ['Pátio'] } as any)[me.role] as string[]
   const [aba, setAba] = useState(abas[0]), [cars, setCars] = useState<Car[]>([]), [cap, setCap] = useState<any>(null)
   const [on, setOn] = useState(navigator.onLine), [busca, setBusca] = useState(''), [filtro, setFiltro] = useState('todos'), [sel, setSel] = useState<string | null>(null), [aviso, setAviso] = useState('')
   const load = useCallback(async () => {
@@ -57,7 +58,7 @@ function Painel({ me, sair }: { me: any; sair: () => void }) {
   }
   const pendente = (c: Car) => (c.devido ?? 0) > 0
   const caixa = me.role === 'admin' || me.role === 'cobrador'
-  const lista = cars.filter(c => c.placa.includes(busca) && (!caixa || filtro === 'todos' || (filtro === 'pendentes') === pendente(c)))
+  const lista = cars.filter(c => c.placa.includes(busca) && (!caixa || filtro === 'todos' || (filtro === 'pendentes' ? pendente(c) : !pendente(c) && (!!c.isencao || c.pago > 0))))
   function pagar(c: Car, forma: string) {
     let valor = c.devido!, motivo: string | null = null
     if (forma === 'cortesia') motivo = prompt('Motivo da cortesia')
@@ -68,20 +69,18 @@ function Painel({ me, sair }: { me: any; sair: () => void }) {
     }
     if (confirm(`Confirmar ${forma} de ${c.placa}?`)) run('pagar', { p_id: c.id, p_forma: forma, p_valor: valor, p_motivo: motivo })
   }
-  function isentar(c: Car) {
-    const cupom = prompt('Número do cupom da compra'); if (!cupom) return
-    const v = prompt('Valor da compra (R$)'); if (!v) return
-    if (confirm(`Isentar o estacionamento de ${c.placa}?`)) run('isentar_loja', { p_id: c.id, p_cupom: cupom, p_valor: Number(v.replace(',', '.')) })
-  }
-  return <div className="mx-auto max-w-md pb-24">
-    <header className="sticky top-0 bg-slate-900 p-4 text-white">
-      <div className="flex justify-between"><b>{me.role === 'loja' ? 'CHINA CENTER' : 'Parking Control'}</b><span>{on ? '🟢 Online' : '🔴 Sem internet'}</span></div>
+  return <div className="mx-auto max-w-3xl pb-24">
+    <header className="topo sticky top-0 p-4 text-white">
+      <div className="flex justify-between"><b>{me.role === 'loja' ? 'CHINA CENTER' : 'Caxias Center'}</b><span>{on ? '🟢 Online' : '🔴 Sem internet'}</span></div>
       {cap && <p className={cars.length * 100 >= cap.capacidade * cap.alerta_pct ? 'text-yellow-300' : ''}>{cars.length} no pátio, {cap.capacidade - cars.length} vagas livres ({Math.round(cars.length * 100 / cap.capacidade)}%)</p>}
-      {caixa && <p>{cars.filter(pendente).length} pendentes, {cars.filter(c => !pendente(c)).length} sem débito</p>}
+      {caixa && <p>{cars.filter(pendente).length} pendentes, {cars.filter(c => !pendente(c) && c.pago > 0).length} pagos</p>}
       <div className="flex gap-4 text-sm underline"><button onClick={() => Notification.requestPermission()}>Ativar avisos</button><button onClick={sair}>Sair da conta</button></div>
     </header>
     {aviso && <button onClick={() => setAviso('')} className="w-full bg-yellow-300 p-3 font-bold text-slate-900">{aviso}</button>}
     <main className="space-y-3 p-3">
+      {aba === 'Painel' && <Relatorio aoVivo sinal={cars} />}
+      {aba === 'Relatórios' && <Relatorio sinal={0} />}
+      {aba === 'Admin' && <Usuarios eu={me.id} />}
       {aba === 'Entrada' && <Entrada run={run} />}
       {aba === 'Admin' && <Admin cap={cap} reload={load} />}
       {aba === 'Pátio' && <>
@@ -93,12 +92,12 @@ function Painel({ me, sair }: { me: any; sair: () => void }) {
             <Placa v={c.placa} /> {min < 5 && <b>Novo</b>}
             <p>{c.modelo} {c.cor}, ticket {c.codigo}</p>
             <p>Entrou {new Date(c.entrada).toLocaleTimeString('pt-BR', { timeStyle: 'short' })}, há {Math.floor(min / 60)}h{String(min % 60).padStart(2, '0')}</p>
-            <b>{c.isencao === 'loja' ? 'Isento pela CHINA CENTER' : c.isencao ?? ''}{caixa && (pendente(c) ? ` Deve ${R(c.devido!)}` : ' Sem débito')}</b>
+            <span className={'selo ' + (c.isencao ? 'isento' : pendente(c) ? 'deve' : c.pago > 0 ? 'pago' : '')}>{c.isencao ? `Isento (${c.isencao})` : !caixa ? 'Sem isenção' : pendente(c) ? `A pagar ${R(c.devido!)}` : c.pago > 0 ? 'Pago' : 'Na tolerância, ainda não pago'}</span>
           </button>
           {sel === c.id && <div className="mt-2 space-y-2">
-            {(me.role === 'loja' || me.role === 'admin') && !c.isencao && <button className={main} onClick={() => isentar(c)}>Isentar por compra na loja</button>}
+            {(me.role === 'loja' || me.role === 'admin') && !c.isencao && <Isencao id={c.id} done={load} />}
             {caixa && pendente(c) && <div className="grid grid-cols-2 gap-2">{['dinheiro', 'pix', 'debito', 'credito', 'cortesia', 'outros'].map(f => <button key={f} className={btn + 'bg-slate-200 capitalize'} onClick={() => pagar(c, f)}>{f}</button>)}</div>}
-            {caixa && <button className={btn + 'bg-slate-900 text-white'} disabled={pendente(c)} onClick={() => confirm(`Saída de ${c.placa}\nPermanência: ${min} min\nHorário: ${new Date().toLocaleTimeString('pt-BR')}\nSem débito. Confirmar?`) && run('registrar_saida', { p_id: c.id })}>Registrar saída</button>}
+            {caixa && <button className={btn + 'bg-slate-900 text-white'} disabled={pendente(c)} onClick={() => confirm(`Saída de ${c.placa}\nPermanência: ${min} min\nHorário: ${new Date().toLocaleTimeString('pt-BR')}\n${c.isencao ? 'Isento' : c.pago > 0 ? 'Pago' : 'Sem cobrança (tolerância)'}. Confirmar?`) && run('registrar_saida', { p_id: c.id })}>{c.isencao ? 'Finalizar isento e liberar saída' : c.pago > 0 ? 'Liberar saída' : 'Liberar saída sem cobrança'}</button>}
           </div>}
         </article> })}
       </>}
