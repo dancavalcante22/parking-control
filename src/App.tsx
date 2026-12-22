@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback, FormEvent } from 'react'
 import { createClient } from '@supabase/supabase-js'
-import { Isencao, Relatorio, Usuarios } from './Gestao'
+import { Aprovacoes, CnpjLoja, Isencao, Relatorio, Usuarios } from './Gestao'
 export const db = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, { db: { schema: 'pc' } })
-type Car = { id: string; codigo: number; placa: string; modelo: string; cor: string; entrada: string; isencao: string | null; devido: number | null; pago: number }
+type Car = { id: string; codigo: number; placa: string; modelo: string; cor: string; entrada: string; isencao: string | null; devido: number | null; pago: number; pedido: string | null }
 const R = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const btn = 'w-full rounded-xl p-4 text-lg font-bold disabled:opacity-40 '
 const main = btn + 'bg-yellow-400 text-slate-900'
@@ -79,8 +79,10 @@ function Painel({ me, sair }: { me: any; sair: () => void }) {
     </header>
     {aviso && <button onClick={() => setAviso('')} className="w-full bg-yellow-300 p-3 font-bold text-slate-900">{aviso}</button>}
     <main className="space-y-3 p-3">
+      {chefe && (aba === 'Painel' || aba === 'Pátio') && <Aprovacoes sinal={cars} done={load} />}
       {aba === 'Painel' && <Relatorio aoVivo sinal={cars} />}
       {aba === 'Relatórios' && <Relatorio sinal={0} />}
+      {aba === 'Admin' && <CnpjLoja cap={cap} reload={load} />}
       {aba === 'Admin' && <Usuarios eu={me.id} />}
       {aba === 'Entrada' && <Entrada run={run} />}
       {aba === 'Admin' && <Admin cap={cap} reload={load} />}
@@ -93,10 +95,10 @@ function Painel({ me, sair }: { me: any; sair: () => void }) {
             <Placa v={c.placa} /> {min < 5 && <b>Novo</b>}
             <p>{c.modelo} {c.cor}, ticket {c.codigo}</p>
             <p>Entrou {new Date(c.entrada).toLocaleTimeString('pt-BR', { timeStyle: 'short' })}, há {Math.floor(min / 60)}h{String(min % 60).padStart(2, '0')}</p>
-            <span className={'selo ' + (c.isencao ? 'isento' : pendente(c) ? 'deve' : c.pago > 0 ? 'pago' : '')}>{c.isencao ? `Isento (${c.isencao})` : !caixa ? 'Sem isenção' : pendente(c) ? `A pagar ${R(c.devido!)}` : c.pago > 0 ? 'Pago' : 'Na tolerância, ainda não pago'}</span>
+            {c.pedido === 'pendente' && !c.isencao && <span className="selo isento">Aguardando aprovação</span>} <span className={'selo ' + (c.isencao ? 'isento' : pendente(c) ? 'deve' : c.pago > 0 ? 'pago' : '')}>{c.isencao ? `Isento (${c.isencao})` : !caixa ? 'Sem isenção' : pendente(c) ? `A pagar ${R(c.devido!)}` : c.pago > 0 ? 'Pago' : 'Na tolerância, ainda não pago'}</span>
           </button>
           {sel === c.id && <div className="mt-2 space-y-2">
-            {(me.role === 'loja' || me.role === 'admin') && !c.isencao && <Isencao id={c.id} done={load} />}
+            {(me.role === 'loja' || me.role === 'admin') && !c.isencao && c.pedido !== 'pendente' && <Isencao id={c.id} done={load} />}
             {caixa && pendente(c) && <div className="grid grid-cols-2 gap-2">{['dinheiro', 'pix', 'debito', 'credito'].map(f => <button key={f} className={btn + 'bg-slate-200 capitalize'} onClick={() => pagar(c, f)}>{f}</button>)}</div>}
             {chefe && !c.isencao && <button className="botao claro" onClick={() => autorizar(c)}>Autorizar liberação sem pagamento</button>}
             {caixa && <button className={btn + 'bg-slate-900 text-white'} disabled={pendente(c) || (!chefe && !c.isencao && !c.pago)} onClick={() => confirm(`Saída de ${c.placa}\nPermanência: ${min} min\nHorário: ${new Date().toLocaleTimeString('pt-BR')}\n${c.isencao ? 'Isento' : c.pago > 0 ? 'Pago' : 'Sem cobrança (tolerância)'}. Confirmar?`) && run('registrar_saida', { p_id: c.id })}>{c.isencao ? 'Finalizar isento e liberar saída' : c.pago > 0 ? 'Liberar saída' : chefe ? 'Liberar saída sem cobrança' : 'Exige pagamento ou gerente'}</button>}
