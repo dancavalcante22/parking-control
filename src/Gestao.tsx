@@ -55,8 +55,9 @@ export function Relatorio({ aoVivo, sinal }: { aoVivo?: boolean; sinal: unknown 
     </>}
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{tiles.map(([n, v]) => <div key={n} className="cartao"><span>{n}</span><b className="placar">{v}</b></div>)}</div>
     <div className="cartao">{['dinheiro', 'pix', 'debito', 'credito', 'outros'].map(f => <p key={f} className="flex justify-between capitalize">{f}<b>{R(pg.filter(p => p.forma === f).reduce((t, p) => t + p.valor, 0))}</b></p>)}</div>
+    <div className="cartao"><h2 className="placar">Caixa por operador</h2>{[...new Set(pg.map(p => p.operador))].map(o => <p key={o} className="flex justify-between">{o}<b>{R(pg.filter(p => p.operador === o).reduce((t, p) => t + p.valor, 0))}</b></p>)}</div>
     <h2 className="placar">{aoVivo ? 'Últimas operações' : 'Movimento'}</h2>
-    {ss.slice(0, aoVivo ? 8 : undefined).map(s => <div key={s.id} className="cartao"><b>{s.placa}</b> {s.status === 'aberta' ? 'no pátio' : 'saiu'}<p>{H(s.entrada)} até {H(s.saida) || 'agora'}</p>{s.isencao && <p>Isenção: {s.isencao} {s.cupom && `C.O. ${s.cupom}`}</p>}{s.foto_nota && <button className="underline" onClick={() => nota(s.foto_nota)}>Ver foto da nota</button>}</div>)}
+    {ss.slice(0, aoVivo ? 8 : undefined).map(s => <div key={s.id} className="cartao"><b>{s.placa}</b> {s.status === 'aberta' ? 'no pátio' : 'saiu'}<p>{H(s.entrada)} até {H(s.saida) || 'agora'}</p>{s.isencao && <p>Isenção: {s.isencao} {s.cupom && `C.O. ${s.cupom}`}<br />{s.motivo}</p>}{s.foto_nota && <button className="underline" onClick={() => nota(s.foto_nota)}>Ver foto da nota</button>}</div>)}
     {!aoVivo && d && <button className="botao" onClick={csv}>Baixar para Excel (CSV)</button>}
   </div>
 }
@@ -67,7 +68,7 @@ export function Usuarios({ eu }: { eu: string }) {
   useEffect(() => { ler() }, [])
   const mudar = async (id: string, v: object) => { const { error } = await db.from('profiles').update(v).eq('id', id); if (error) alert(error.message); ler() }
   return <><h2 className="placar">Funcionários</h2>{u.map(p => <div key={p.id} className="cartao space-y-2"><b>{p.nome}</b>
-    <select disabled={p.id === eu} className="campo" value={p.role} onChange={e => mudar(p.id, { role: e.target.value })}>{['admin', 'entrada', 'cobrador', 'loja'].map(r => <option key={r}>{r}</option>)}</select>
-    {[['ativo', 'Acesso liberado'], ['pode_desconto', 'Pode dar desconto e cortesia'], ['pode_estorno', 'Pode estornar']].map(([k, n]) => <label key={k} className="flex gap-2"><input type="checkbox" disabled={p.id === eu} checked={p[k]} onChange={e => mudar(p.id, { [k]: e.target.checked })} />{n}</label>)}
+    <select disabled={p.id === eu} className="campo" value={p.role} onChange={e => mudar(p.id, { role: e.target.value })}>{['admin', 'gerente', 'entrada', 'cobrador', 'loja'].map(r => <option key={r}>{r}</option>)}</select>
+    {[['ativo', 'Acesso liberado']].map(([k, n]) => <label key={k} className="flex gap-2"><input type="checkbox" disabled={p.id === eu} checked={p[k]} onChange={e => mudar(p.id, { [k]: e.target.checked })} />{n}</label>)}
   </div>)}</>
 }

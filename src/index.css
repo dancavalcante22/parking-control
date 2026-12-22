@@ -13,3 +13,16 @@ nav{background:#17202b!important;overflow-x:auto}
 .selo{display:inline-block;border-radius:4px;padding:.2rem .6rem;font-weight:700;background:#e2e8f0}
 .selo.deve{background:#b91c1c;color:#fff}.selo.pago{background:#15803d;color:#fff}.selo.isento{background:#1d4ed8;color:#fff}
 .placa-p{margin:auto;width:6rem;height:6rem;border-radius:12px;background:#1d4ed8;color:#fff;display:grid;place-items:center;font:800 4.5rem 'Barlow Condensed',sans-serif;border:4px solid #fff}
+body{background:#eef1f5}
+.app{padding-bottom:6rem}
+.app main{max-width:70rem;margin:auto}
+.app main .bg-slate-200{background:#e2e8f0}
+.topo{box-shadow:0 4px 14px #0003}
+.barra{height:8px;border-radius:9px;background:#ffffff26;margin:.5rem 0;overflow:hidden}.barra i{display:block;height:100%;background:#f5c400}
+.cartao,.veiculo{border-radius:12px;box-shadow:0 1px 3px #17202b1f,0 6px 18px #17202b0f}
+.cartao span{color:#64748b;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em}
+.veiculo{background:#fff;padding:1rem;border-top:4px solid #17202b}.veiculo.novo{border-top-color:#f5c400;background:#fffbea}
+.menu{position:fixed;bottom:0;left:0;right:0;display:flex;padding-bottom:env(safe-area-inset-bottom);color:#94a3b8;z-index:6}
+.menu button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:.6rem;font-size:.75rem;font-weight:700}
+.menu svg{width:22px;height:22px}.menu .ativo{color:#f5c400}
+@media(min-width:900px){.app{padding:0 0 2rem 13rem}.menu{top:0;right:auto;width:13rem;flex-direction:column;justify-content:flex-start;padding:5rem .75rem}.menu button{flex:none;flex-direction:row;gap:.75rem;font-size:1rem;border-radius:8px}.menu .ativo{background:#ffffff14}}

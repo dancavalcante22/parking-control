@@ -28,8 +28,10 @@ export default function App() {
   return <Painel me={me} sair={async () => { await db.auth.signOut({ scope: 'local' }); setMe(null) }} />
 }
 
+const icones: Record<string, string> = { Painel: 'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z', 'Pátio': 'M3 13l2-6h14l2 6v5H3zM7 18v2M17 18v2M3 13h18', Entrada: 'M12 5v14M5 12h14', 'Relatórios': 'M5 20V10M12 20V4M19 20v-7', Admin: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6' }
+
 function Painel({ me, sair }: { me: any; sair: () => void }) {
-  const abas = ({ admin: ['Painel', 'Pátio', 'Entrada', 'Relatórios', 'Admin'], entrada: ['Entrada', 'Pátio'], cobrador: ['Pátio'], loja: ['Pátio'] } as any)[me.role] as string[]
+  const abas = ({ admin: ['Painel', 'Pátio', 'Entrada', 'Relatórios', 'Admin'], entrada: ['Entrada', 'Pátio'], cobrador: ['Pátio'], loja: ['Pátio'], gerente: ['Painel', 'Pátio', 'Entrada', 'Relatórios'] } as any)[me.role] as string[]
   const [aba, setAba] = useState(abas[0]), [cars, setCars] = useState<Car[]>([]), [cap, setCap] = useState<any>(null)
   const [on, setOn] = useState(navigator.onLine), [busca, setBusca] = useState(''), [filtro, setFiltro] = useState('todos'), [sel, setSel] = useState<string | null>(null), [aviso, setAviso] = useState('')
   const load = useCallback(async () => {
@@ -57,21 +59,20 @@ function Painel({ me, sair }: { me: any; sair: () => void }) {
     load(); return data ?? true
   }
   const pendente = (c: Car) => (c.devido ?? 0) > 0
-  const caixa = me.role === 'admin' || me.role === 'cobrador'
+  const chefe = me.role === 'admin' || me.role === 'gerente'
+  const caixa = chefe || me.role === 'cobrador'
   const lista = cars.filter(c => c.placa.includes(busca) && (!caixa || filtro === 'todos' || (filtro === 'pendentes' ? pendente(c) : !pendente(c) && (!!c.isencao || c.pago > 0))))
   function pagar(c: Car, forma: string) {
-    let valor = c.devido!, motivo: string | null = null
-    if (forma === 'cortesia') motivo = prompt('Motivo da cortesia')
-    else {
-      const v = prompt('Valor a receber (menor que o devido = desconto)', String(valor)); if (v === null) return
-      valor = Number(v.replace(',', '.'))
-      if (valor < c.devido!) motivo = prompt('Motivo do desconto')
-    }
-    if (confirm(`Confirmar ${forma} de ${c.placa}?`)) run('pagar', { p_id: c.id, p_forma: forma, p_valor: valor, p_motivo: motivo })
+    if (confirm(`Receber ${R(c.devido!)} em ${forma} de ${c.placa}?`)) run('pagar', { p_id: c.id, p_forma: forma, p_valor: c.devido })
   }
-  return <div className="mx-auto max-w-3xl pb-24">
+  function autorizar(c: Car) {
+    const motivo = prompt('Motivo da liberação sem pagamento')
+    if (motivo) run('autorizar', { p_id: c.id, p_motivo: motivo })
+  }
+  return <div className="app">
     <header className="topo sticky top-0 p-4 text-white">
       <div className="flex justify-between"><b>{me.role === 'loja' ? 'CHINA CENTER' : 'Caxias Center'}</b><span>{on ? '🟢 Online' : '🔴 Sem internet'}</span></div>
+      {cap && <div className="barra"><i style={{ width: `${Math.min(100, cars.length * 100 / cap.capacidade)}%` }} /></div>}
       {cap && <p className={cars.length * 100 >= cap.capacidade * cap.alerta_pct ? 'text-yellow-300' : ''}>{cars.length} no pátio, {cap.capacidade - cars.length} vagas livres ({Math.round(cars.length * 100 / cap.capacidade)}%)</p>}
       {caixa && <p>{cars.filter(pendente).length} pendentes, {cars.filter(c => !pendente(c) && c.pago > 0).length} pagos</p>}
       <div className="flex gap-4 text-sm underline"><button onClick={() => Notification.requestPermission()}>Ativar avisos</button><button onClick={sair}>Sair da conta</button></div>
@@ -87,7 +88,7 @@ function Painel({ me, sair }: { me: any; sair: () => void }) {
         <input className={inp} placeholder="Buscar placa" autoCapitalize="characters" value={busca} onChange={e => setBusca(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
         {caixa && <div className="flex gap-2">{['todos', 'pendentes', 'pagos'].map(f => <button key={f} onClick={() => setFiltro(f)} className={'flex-1 rounded-lg p-2 capitalize ' + (f === filtro ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-900')}>{f}</button>)}</div>}
         {!lista.length && <p>Nenhum veículo encontrado.</p>}
-        {lista.map(c => { const min = Math.max(0, Math.floor((Date.now() - +new Date(c.entrada)) / 60000)); return <article key={c.id} className={'rounded-xl border-2 p-3 ' + (min < 5 ? 'border-yellow-400 bg-yellow-50' : 'border-slate-200 bg-white')}>
+        <div className="grid items-start gap-3 md:grid-cols-2">{lista.map(c => { const min = Math.max(0, Math.floor((Date.now() - +new Date(c.entrada)) / 60000)); return <article key={c.id} className={'veiculo ' + (min < 5 ? 'novo' : '')}>
           <button className="w-full text-left" onClick={() => setSel(sel === c.id ? null : c.id)}>
             <Placa v={c.placa} /> {min < 5 && <b>Novo</b>}
             <p>{c.modelo} {c.cor}, ticket {c.codigo}</p>
@@ -96,13 +97,14 @@ function Painel({ me, sair }: { me: any; sair: () => void }) {
           </button>
           {sel === c.id && <div className="mt-2 space-y-2">
             {(me.role === 'loja' || me.role === 'admin') && !c.isencao && <Isencao id={c.id} done={load} />}
-            {caixa && pendente(c) && <div className="grid grid-cols-2 gap-2">{['dinheiro', 'pix', 'debito', 'credito', 'cortesia', 'outros'].map(f => <button key={f} className={btn + 'bg-slate-200 capitalize'} onClick={() => pagar(c, f)}>{f}</button>)}</div>}
-            {caixa && <button className={btn + 'bg-slate-900 text-white'} disabled={pendente(c)} onClick={() => confirm(`Saída de ${c.placa}\nPermanência: ${min} min\nHorário: ${new Date().toLocaleTimeString('pt-BR')}\n${c.isencao ? 'Isento' : c.pago > 0 ? 'Pago' : 'Sem cobrança (tolerância)'}. Confirmar?`) && run('registrar_saida', { p_id: c.id })}>{c.isencao ? 'Finalizar isento e liberar saída' : c.pago > 0 ? 'Liberar saída' : 'Liberar saída sem cobrança'}</button>}
+            {caixa && pendente(c) && <div className="grid grid-cols-2 gap-2">{['dinheiro', 'pix', 'debito', 'credito'].map(f => <button key={f} className={btn + 'bg-slate-200 capitalize'} onClick={() => pagar(c, f)}>{f}</button>)}</div>}
+            {chefe && !c.isencao && <button className="botao claro" onClick={() => autorizar(c)}>Autorizar liberação sem pagamento</button>}
+            {caixa && <button className={btn + 'bg-slate-900 text-white'} disabled={pendente(c) || (!chefe && !c.isencao && !c.pago)} onClick={() => confirm(`Saída de ${c.placa}\nPermanência: ${min} min\nHorário: ${new Date().toLocaleTimeString('pt-BR')}\n${c.isencao ? 'Isento' : c.pago > 0 ? 'Pago' : 'Sem cobrança (tolerância)'}. Confirmar?`) && run('registrar_saida', { p_id: c.id })}>{c.isencao ? 'Finalizar isento e liberar saída' : c.pago > 0 ? 'Liberar saída' : chefe ? 'Liberar saída sem cobrança' : 'Exige pagamento ou gerente'}</button>}
           </div>}
-        </article> })}
+        </article> })}</div>
       </>}
     </main>
-    <nav className="fixed inset-x-0 bottom-0 flex bg-slate-900 pb-[env(safe-area-inset-bottom)]">{abas.map(a => <button key={a} onClick={() => setAba(a)} className={'flex-1 p-4 font-bold ' + (a === aba ? 'text-yellow-400' : 'text-white')}>{a}</button>)}</nav>
+    <nav className="menu">{abas.map(a => <button key={a} onClick={() => setAba(a)} className={a === aba ? 'ativo' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d={icones[a]} /></svg>{a}</button>)}</nav>
   </div>
 }
 
@@ -111,13 +113,34 @@ function Entrada({ run }: { run: (f: string, a: object) => Promise<any> }) {
   const [f, setF] = useState(() => ({ ...vazio, ...JSON.parse(localStorage.getItem('rascunho') || '{}') })), [busy, setBusy] = useState(false)
   useEffect(() => localStorage.setItem('rascunho', JSON.stringify(f)), [f])
   const campo = (k: string, nome: string) => <input className={inp} placeholder={nome} value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} />
+  const [achou, setAchou] = useState('')
+  async function placa(v: string) {
+    const pl = v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7)
+    setF((a: typeof vazio) => a.p_placa === pl ? a : { ...a, p_placa: pl, p_modelo: '', p_cor: '' }); setAchou('')
+    if (pl.length < 7) return
+    const { data } = await db.from('vehicles').select().eq('placa', pl).maybeSingle()
+    if (!data) {
+      setAchou('Consultando a placa…')
+      const { data: v, error } = await db.functions.invoke('placa', { body: { placa: pl } })
+      if (error || !v) return setAchou('Consulta sem resultado: preencha os dados')
+      setF((a: typeof vazio) => a.p_placa === pl ? { ...a, p_modelo: a.p_modelo || v.modelo, p_cor: a.p_cor || v.cor } : a)
+      return setAchou('Dados encontrados: confira o carro e o tipo do veículo')
+    }
+    setF((a: typeof vazio) => a.p_placa === pl ? { ...a, p_tipo: data.tipo, p_modelo: data.modelo ?? '', p_cor: data.cor ?? '' } : a); setAchou('Veículo já cadastrado, confira os dados')
+  }
   async function salvar(e: FormEvent) {
     e.preventDefault(); setBusy(true)
     const cod = await run('registrar_entrada', f); setBusy(false)
     if (cod) { alert(`Entrada confirmada: ${f.p_placa}, ticket ${cod}`); setF(vazio) }
   }
   return <form onSubmit={salvar} className="space-y-3">
-    <input required maxLength={8} autoCapitalize="characters" autoCorrect="off" className={inp + ' text-center !text-3xl font-black uppercase'} placeholder="PLACA" value={f.p_placa} onChange={e => setF({ ...f, p_placa: e.target.value.toUpperCase() })} />
+    <input required maxLength={8} autoCapitalize="characters" autoCorrect="off" className={inp + ' text-center !text-3xl font-black uppercase'} placeholder="PLACA" value={f.p_placa} onChange={e => placa(e.target.value)} />
+    {achou && <p className="selo">{achou}</p>}
+    {achou.startsWith('Primeira') && <a className="botao claro block text-center" href={`https://placadata.com/consulta-placa/?placa=${f.p_placa}`} target="_blank" rel="noreferrer" onClick={() => { navigator.clipboard?.writeText(f.p_placa) }}>Consultar placa</a>}
+    {f.p_placa.length === 7 && !achou.startsWith('Veículo já') && <div className="space-y-1">
+      <button type="button" className="botao claro" onClick={() => { navigator.clipboard?.writeText(f.p_placa).catch(() => {}); window.open('https://placadata.com/consulta-placa/', '_blank', 'noopener') }}>Consultar placa (copia e abre o site)</button>
+      <a className="block text-center underline" target="_blank" rel="noopener noreferrer" href="https://puxarplaca.com/consulta/placa/">Não achou? Tentar no PuxarPlaca</a>
+    </div>}
     <select className={inp} value={f.p_tipo} onChange={e => setF({ ...f, p_tipo: e.target.value })}><option value="carro">Carro</option><option value="moto">Moto</option><option value="caminhonete">Caminhonete</option><option value="outro">Outro</option></select>
     {campo('p_modelo', 'Marca e modelo')}{campo('p_cor', 'Cor')}{campo('p_obs', 'Observações')}
     <button disabled={busy} className={main}>Nova entrada</button>
