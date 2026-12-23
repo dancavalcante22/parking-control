@@ -109,7 +109,7 @@ export function Relatorio({ aoVivo, sinal }: { aoVivo?: boolean; sinal: unknown 
     <div className="cartao">{['dinheiro', 'pix', 'debito', 'credito', 'outros'].map(f => <p key={f} className="flex justify-between capitalize">{f}<b>{R(pg.filter(p => p.forma === f).reduce((t, p) => t + p.valor, 0))}</b></p>)}</div>
     <div className="cartao"><h2 className="placar">Caixa por operador</h2>{[...new Set(pg.map(p => p.operador))].map(o => <p key={o} className="flex justify-between">{o}<b>{R(pg.filter(p => p.operador === o).reduce((t, p) => t + p.valor, 0))}</b></p>)}</div>
     <h2 className="placar">{aoVivo ? 'Últimas operações' : 'Movimento'}</h2>
-    {ss.slice(0, aoVivo ? 8 : undefined).map(s => <div key={s.id} className="cartao"><b>{s.placa}</b> {s.status === 'aberta' ? 'no pátio' : 'saiu'}<p>{H(s.entrada)} até {H(s.saida) || 'agora'}</p>{s.isencao && <p>Isenção: {s.isencao} {s.cupom && `Nota ${s.cupom}`}<br />{s.motivo}</p>}{s.foto_nota && <button className="underline" onClick={() => nota(s.foto_nota)}>Ver foto da nota</button>}</div>)}
+    {ss.slice(0, aoVivo ? 8 : undefined).map(s => <div key={s.id} className="cartao"><b>{s.placa}</b> {s.status === 'aberta' ? 'no pátio' : 'saiu'}<p>{H(s.entrada)} até {H(s.saida) || 'agora'}</p>{s.isencao && <p>Isenção: {s.isencao} {s.cupom && `Nota ${s.cupom}`}<br />{s.motivo}{s.lancado_por && <><br />Lançado por: {s.lancado_por}</>}</p>}{s.foto_nota && <button className="underline" onClick={() => nota(s.foto_nota)}>Ver foto da nota</button>}</div>)}
     {!aoVivo && <div className="flex gap-2"><button disabled={gerando} className="botao" onClick={() => gerar('pdf')}>Baixar PDF</button><button disabled={gerando} className="botao claro" onClick={() => gerar('excel')}>Baixar Excel</button></div>}
   </div>
 }

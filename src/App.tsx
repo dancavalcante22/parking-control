@@ -98,7 +98,7 @@ function Painel({ me, sair }: { me: any; sair: () => void }) {
             {c.pedido === 'pendente' && !c.isencao && <span className="selo isento">Aguardando aprovação</span>} <span className={'selo ' + (c.isencao ? 'isento' : pendente(c) ? 'deve' : c.pago > 0 ? 'pago' : '')}>{c.isencao ? `Isento (${c.isencao})` : !caixa ? 'Sem isenção' : pendente(c) ? `A pagar ${R(c.devido!)}` : c.pago > 0 ? 'Pago' : 'Na tolerância, ainda não pago'}</span>
           </button>
           {sel === c.id && <div className="mt-2 space-y-2">
-            {(me.role === 'loja' || me.role === 'admin') && !c.isencao && c.pedido !== 'pendente' && <Isencao id={c.id} done={load} />}
+            {(me.role === 'loja' || me.role === 'cobrador' || chefe) && !c.isencao && c.pedido !== 'pendente' && <Isencao id={c.id} done={load} />}
             {caixa && pendente(c) && <div className="grid grid-cols-2 gap-2">{['dinheiro', 'pix', 'debito', 'credito'].map(f => <button key={f} className={btn + 'bg-slate-200 capitalize'} onClick={() => pagar(c, f)}>{f}</button>)}</div>}
             {chefe && !c.isencao && <button className="botao claro" onClick={() => autorizar(c)}>Autorizar liberação sem pagamento</button>}
             {caixa && <button className={btn + 'bg-slate-900 text-white'} disabled={pendente(c) || (!chefe && !c.isencao && !c.pago)} onClick={() => confirm(`Saída de ${c.placa}\nPermanência: ${min} min\nHorário: ${new Date().toLocaleTimeString('pt-BR')}\n${c.isencao ? 'Isento' : c.pago > 0 ? 'Pago' : 'Sem cobrança (tolerância)'}. Confirmar?`) && run('registrar_saida', { p_id: c.id })}>{c.isencao ? 'Finalizar isento e liberar saída' : c.pago > 0 ? 'Liberar saída' : chefe ? 'Liberar saída sem cobrança' : 'Exige pagamento ou gerente'}</button>}

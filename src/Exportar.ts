@@ -19,7 +19,7 @@ function montar(d: any, patio: any[], de: Date, ate: Date): Secao[] {
     { nome: 'Caixa por operador', cab: ['Operador', ...colunas.map(f => formas[f]), 'Total'], moeda: [1, 2, 3, 4, 5, 6], linhas: [...operadores.map(o => { const l = pg.filter(p => p.operador === o); return [o, ...colunas.map(f => soma(l.filter(p => p.forma === f))), soma(l)] }), ['TOTAL', ...colunas.map(f => soma(pg.filter(p => p.forma === f))), soma(pg)]] },
     { nome: 'Pagamentos', cab: ['Data e hora', 'Placa', 'Forma', 'Valor', 'Operador', 'Situação'], moeda: [3], linhas: todos.map(p => [H(p.em), p.placa, formas[p.forma], Number(p.valor), p.operador, p.estornado ? 'ESTORNADO' : 'Confirmado']) },
     { nome: 'Veículos', cab: ['Ticket', 'Placa', 'Modelo', 'Entrada', 'Saída', 'Situação'], linhas: ss.map(s => [s.codigo, s.placa, [s.modelo, s.cor].filter(Boolean).join(' '), H(s.entrada), H(s.saida), s.status === 'aberta' ? 'No pátio' : 'Finalizado']) },
-    { nome: 'Isenções e liberações', cab: ['Placa', 'Tipo', 'Comprovante', 'Compra', 'Aprovação', 'Motivo'], moeda: [3], linhas: ss.filter(s => s.isencao || s.pedido).map(s => [s.placa, isencoes[s.isencao] ?? 'Sem isenção', nota(s.cupom), s.valor_compra ?? '', s.pedido ?? 'direta', s.motivo ?? '']) },
+    { nome: 'Isenções e liberações', cab: ['Placa', 'Tipo', 'Comprovante', 'Compra', 'Aprovação', 'Motivo', 'Lançado por'], moeda: [3], linhas: ss.filter(s => s.isencao || s.pedido).map(s => [s.placa, isencoes[s.isencao] ?? 'Sem isenção', nota(s.cupom), s.valor_compra ?? '', s.pedido ?? 'direta', s.motivo ?? '', s.lancado_por ?? '']) },
     { nome: 'No pátio agora', cab: ['Ticket', 'Placa', 'Modelo', 'Entrada'], linhas: patio.map(c => [c.codigo, c.placa, [c.modelo, c.cor].filter(Boolean).join(' '), H(c.entrada)]) },
   ]
 }
